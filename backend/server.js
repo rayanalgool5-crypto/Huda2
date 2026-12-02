@@ -15,7 +15,6 @@ const pushRoutes = require('./routes/push');
 const gamesRoutes = require('./routes/games'); // معطّل حالياً - انظر server.js أسفل
 const quranDownloadRoutes = require('./routes/quran-download');
 const aiRoutes = require('./routes/ai');
-const aiConversationsRoutes = require('./routes/ai-conversations'); // مساعد "مسلم" الذكي — مفتاحه على السيرفر فقط
 const guessAyahRoutes = require('./routes/guess-ayah'); // لعبة "تخمين الآية" (فردي + جماعي بكود غرفة)
 const feedbackRoutes = require('./routes/feedback'); // الرسائل الداخلية ولوحة الإدارة
 const prayerPushScheduler = require('./lib/prayer-push-scheduler');
