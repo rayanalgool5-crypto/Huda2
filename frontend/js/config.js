@@ -3,13 +3,14 @@
  * These values are used across the application
  */
 
-
-const DEFAULT_API_BASE_URL = 'https://huda0.onrender.com/api';
+// Use the same Node.js server as the frontend by default. When frontend and
+// backend are hosted separately, set window.HUDA_API_BASE_URL before this file.
+const DEFAULT_API_BASE_URL = '/api';
 const isLocalDev = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const configuredApiBaseUrl = (window.HUDA_API_BASE_URL || document.querySelector('meta[name="huda-api-base-url"]')?.content || '').trim();
 const resolvedApiBaseUrl = isLocalDev && !configuredApiBaseUrl
   ? '/api'
-  : (configuredApiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/+$/, '').replace(/\/$/, '').replace(/\/api$/i, '') + '/api';
+  : (configuredApiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/+$/, '').replace(/\/api$/i, '') + '/api';
 
 const CONFIG = {
   // API Configuration
@@ -60,9 +61,8 @@ const CONFIG = {
 };
 
 // ===== بديل كوكي الطرف الثالث =====
-// الفرونت (Netlify) والباك (Render) على نطاقين مختلفين، وبعض المتصفحات (Safari/Brave/Firefox)
-// بتحجب كوكي الجلسة بينهم. فبنخزّن توكن الجلسة اللي بيرجعه السيرفر عند الدخول/التسجيل
-// وبنرسله بهيدر Authorization مع كل طلب للـAPI (نفس الـAPI ونفس الروابط بدون تغيير).
+// عند استضافة الواجهة والـ API على نطاقين مختلفين، بعض المتصفحات تحجب كوكي الجلسة.
+// نخزن توكن الجلسة الذي يرجعه السيرفر عند الدخول/التسجيل ونرسله بهيدر Authorization.
 (function () {
   if (typeof window === 'undefined' || !window.fetch || window.__hudaFetchPatched) return;
   window.__hudaFetchPatched = true;
@@ -76,7 +76,9 @@ const CONFIG = {
   window.fetch = function (input, init) {
     let url = '';
     try { url = typeof input === 'string' ? input : (input && input.url) || String(input); } catch {}
-    if (!url.startsWith(base)) return origFetch(input, init);
+    const requestUrl = new URL(url, window.location.href).href;
+    const apiBase = new URL(base, window.location.href).href;
+    if (!requestUrl.startsWith(apiBase)) return origFetch(input, init);
 
     const token = getToken();
     if (token) {
@@ -87,14 +89,14 @@ const CONFIG = {
     }
 
     return origFetch(input, init).then(async (res) => {
-      if (/\/auth\/(login|register)(\?|$)/.test(url) && res.ok) {
+      if (/\/auth\/(login|register)(\?|$)/.test(requestUrl) && res.ok) {
         try {
           const data = await res.clone().json();
           if (data && data.token) setToken(data.token);
         } catch (error) {
           console.error('Could not persist Huda login token:', error);
         }
-      } else if (/\/auth\/(logout)(\?|$)/.test(url)) {
+      } else if (/\/auth\/(logout)(\?|$)/.test(requestUrl)) {
         setToken(null);
       }
       return res;
