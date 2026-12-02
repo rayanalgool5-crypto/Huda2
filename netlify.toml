@@ -10,6 +10,12 @@
   publish = "."
   command = ""
 
+# أعد التحقق من ملفات CSS عند كل زيارة لتفادي بقاء نسخة قديمة مخزنة بالمتصفح.
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
 # رؤوس أمان أساسية لكل صفحات الموقع
 [[headers]]
   for = "/*"
